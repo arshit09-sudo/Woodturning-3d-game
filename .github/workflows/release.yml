@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' packaging/android/AndroidManifest.xml)"
-          gh release create "$V" dist/TurnersRow.apk dist/TurnersRow-Windows.zip --target "$GITHUB_SHA" --title "Turner's Row $V" --generate-notes
+          gh release create "$V" dist/TurnersRow.apk dist/TurnersRow-Windows.zip dist/TurnersRow-Web.zip --target "$GITHUB_SHA" --title "Turner's Row $V" --generate-notes

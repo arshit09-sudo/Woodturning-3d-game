@@ -17,14 +17,15 @@ Radioactive metals fill your radiation badge while you work. At 100% the piece l
 
 Controls: mouse or touch. At the lathe the tool stays where you left it: hold and drag anywhere, and it moves as far as you drag (up is towards the piece). The spray can is different: it waits at the bottom and sprays wherever you press. You can also use the arrow keys to move and Space to press. Progress saves in the browser.
 
-## Windows and Android
+## Downloads
 
 Download the newest version from [Releases](https://github.com/arshit09-sudo/Woodturning-3d-game/releases/latest):
 
 - `TurnersRow-Windows.zip`: extract it, then open `Turner's Row.exe`. F11 is full screen.
 - `TurnersRow.apk`: open it on an Android phone (Android 7 or newer) to install. Install updates over the old version to keep your progress.
+- `TurnersRow-Web.zip`: the browser version, ready to upload to itch.io, CrazyGames or any web host.
 
-To publish an update, raise `versionCode` and `versionName` in `packaging/android/AndroidManifest.xml`, push, then open Actions, choose "Build and release" and press Run workflow. GitHub builds both files and signs the APK with keys held in encrypted repository secrets. The keys are not in this repository.
+To publish an update, raise `versionCode` and `versionName` in `packaging/android/AndroidManifest.xml`, push, then open Actions, choose "Build and release" and press Run workflow. GitHub builds all three files and signs the APK with keys held in encrypted repository secrets. The keys are not in this repository.
 
 ## Files
 

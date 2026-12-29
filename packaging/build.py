@@ -1,4 +1,4 @@
-"""Builds dist/TurnersRow-Windows.zip and dist/TurnersRow.apk.
+"""Builds dist/TurnersRow-Web.zip, dist/TurnersRow-Windows.zip and dist/TurnersRow.apk.
 
 python packaging/build.py TOOLS      (needs Pillow, a JDK and Windows)
 
@@ -30,6 +30,13 @@ def icon(size, pad=0.0, back=True):
 def copy_game(to):
     to.mkdir(parents=True)
     for g in GAME: (shutil.copytree if (ROOT / g).is_dir() else shutil.copy2)(ROOT / g, to / g)
+
+def web(tmp):
+    """for itch.io, CrazyGames and other sites: index.html sits at the top of the zip"""
+    out = tmp / 'web'; copy_game(out)
+    with zipfile.ZipFile(DIST / 'TurnersRow-Web.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(out.rglob('*')):
+            if f.is_file(): z.write(f, f.relative_to(out).as_posix())
 
 def windows(tmp):
     out = tmp / "Turner's Row"; copy_game(out / 'game'); src = HERE / 'windows'
@@ -65,6 +72,6 @@ def android(tmp):
     run(J / 'java.exe', '-jar', BT / 'lib/apksigner.jar', 'sign', '--v4-signing-enabled', 'false', *sign, '--out', DIST / 'TurnersRow.apk', tmp / 'b.apk')
 
 DIST.mkdir(exist_ok=True)
-for f in (windows, android):
+for f in (web, windows, android):
     with tempfile.TemporaryDirectory() as t: f(Path(t))
     print(f.__name__, 'built')

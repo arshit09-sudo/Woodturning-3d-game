@@ -23,7 +23,8 @@
   const VIEW = { pos: new T.Vector3(), look: new T.Vector3() }, cur = { pos: new T.Vector3(), look: new T.Vector3() };
   let snapCam = true;
   function place() {
-    const w = innerWidth, h = innerHeight, small = w <= 760; cam.aspect = w / h;
+    const w = innerWidth, h = innerHeight, small = w <= 760; if (!w || !h) return; /* a hidden or still-loading frame on a game site */
+    cam.aspect = w / h;
     let ox = 0, oy = 0; const tan = Math.tan(((cam.fov = 38) * Math.PI) / 360);
     const cr = el.card.hidden ? null : el.card.getBoundingClientRect();
     if (cr) { if (small) oy = (h - cr.top) / 2; else ox = (w - cr.left) / 2; }
@@ -51,11 +52,11 @@
   /* sharpness starts lower on phones, and drops a step whenever the game cannot keep up */
   const SHARP = [2, 1.5, 1.2, 1, 0.8]; let level = TR.touch ? 1 : 0, slow = 0, seen = 0, ticks = 0, lastSc = null;
   function pace(ms) {
-    if (document.hidden || ms > 250) { slow = seen = 0; return; } /* a pause, not a slow frame */
+    if (document.hidden || !innerWidth || ms > 250) { slow = seen = 0; return; } /* a pause, not a slow frame */
     slow += ms; if (++seen < 50) return; const avg = slow / seen; slow = seen = 0;
     if (avg > 23 && level < SHARP.length - 1) { level++; resize(); }
   }
-  function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, SHARP[level])); renderer.setSize(innerWidth, innerHeight, false); place(); }
+  function resize() { if (!innerWidth || !innerHeight) return; snapCam = true; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, SHARP[level])); renderer.setSize(innerWidth, innerHeight, false); place(); }
   async function fadeTo(fn) { el.fade.classList.add('on'); await wait(280); fn(); await wait(60); el.fade.classList.remove('on'); }
 
   /* ---------- small interface helpers ---------- */
@@ -519,7 +520,7 @@
     requestAnimationFrame(frame);
     if (TR.touch && t - lastT < 10) return; /* 60 pictures a second is plenty on a 120 Hz phone, and keeps it cool */
     pace(t - lastT); const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t; clockT += dt;
-    const k = snapCam ? 1 : Math.min(1, dt * 5); snapCam = false; cur.pos.lerp(VIEW.pos, k); cur.look.lerp(VIEW.look, k); cam.position.copy(cur.pos); cam.lookAt(cur.look);
+    const k = snapCam ? 1 : Math.min(1, dt * 5); snapCam = false; if (k === 1) { cur.pos.copy(VIEW.pos); cur.look.copy(VIEW.look); } else { cur.pos.lerp(VIEW.pos, k); cur.look.lerp(VIEW.look, k); } cam.position.copy(cur.pos); cam.lookAt(cur.look);
     let sc = Shop.scene;
     if (C.active && C.piece && !el.dock.hidden) {
       sc = C.scene;
