@@ -1,0 +1,13 @@
+TURNER'S ROW
+
+1. Right-click the zip file and choose Extract All.
+2. Open the extracted folder and double-click "Turner's Row".
+
+Windows may say it protected your PC, because the game is not signed
+by a registered publisher. Click More info, then Run anyway.
+
+F11 switches full screen on and off. Progress saves by itself.
+No internet is needed.
+
+If the window does not open, open game\index.html in your browser.
+Saves in the browser and in the app are separate.
