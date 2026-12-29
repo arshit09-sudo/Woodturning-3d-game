@@ -43,7 +43,27 @@
   };
   TR.box = (p, w, h, d, c, x, y, z, r, me) => TR.add(p, new T.BoxGeometry(w, h, d), mat(c, r, me), x, y, z);
   TR.cyl = (p, a, b, h, c, x, y, z, r, me, seg) => TR.add(p, new T.CylinderGeometry(a, b, h, seg || 24), mat(c, r, me), x, y, z);
-  TR.ball = (p, r, c, x, y, z, ro, me) => TR.add(p, new T.SphereGeometry(r, 24, 16), mat(c, ro, me), x, y, z);
+  TR.ball = (p, r, c, x, y, z, ro, me) => TR.add(p, new T.SphereGeometry(r, r < 0.05 ? 14 : 24, r < 0.05 ? 10 : 16), mat(c, ro, me), x, y, z);
+
+  /* join still scenery that shares a material, so the phone draws a few big pieces instead of hundreds of small ones */
+  TR.merge = function (root, deep) {
+    const sets = new Map(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+    const take = (m) => {
+      if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.children.length || m.geometry.attributes.aRough || !m.geometry.index || !m.visible || m.userData.keep) return;
+      const k = [m.material.uuid, m.castShadow, m.receiveShadow].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(m);
+    };
+    if (deep) root.traverse(take); else root.children.forEach(take);
+    sets.forEach((list) => {
+      if (list.length < 2) return; let nv = 0, ni = 0; list.forEach((m) => { nv += m.geometry.attributes.position.count; ni += m.geometry.index.count; });
+      const at = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), uv: new Float32Array(nv * 2) }, ix = new Uint32Array(ni); let v = 0, i = 0;
+      list.forEach((m) => {
+        const g = m.geometry.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld)); Object.keys(at).forEach((k) => at[k].set(g.attributes[k].array, v * g.attributes[k].itemSize));
+        for (let q = 0; q < g.index.count; q++) ix[i++] = g.index.array[q] + v; v += g.attributes.position.count; g.dispose(); m.geometry.dispose(); m.parent.remove(m);
+      });
+      const g = new T.BufferGeometry(); Object.keys(at).forEach((k) => g.setAttribute(k, new T.BufferAttribute(at[k], k === 'uv' ? 2 : 3))); g.setIndex(new T.BufferAttribute(ix, 1));
+      const o = new T.Mesh(g, list[0].material); o.castShadow = list[0].castShadow; o.receiveShadow = list[0].receiveShadow; root.add(o);
+    });
+  };
 
   /* soft studio reflections, generated rather than loaded */
   TR.makeEnv = function (renderer, studio) {
@@ -421,6 +441,8 @@
       this.hair(h, k);
       if (k.glasses) [-1, 1].forEach((s) => { TR.add(h, new T.TorusGeometry(0.063, 0.01, 8, 20), mat('#2b2b30', 0.4), s * 0.09, 0.3, 0.238, true); });
       g.scale.setScalar(k.h);
+      Object.values(this.mouths).forEach((m) => (m.userData.keep = true));
+      [body, h, this.legL, this.legR, this.armL, this.armR].forEach((q) => TR.merge(q));
       this.mood('flat');
     }
     limb(p, r, len, c, x, y, z) {

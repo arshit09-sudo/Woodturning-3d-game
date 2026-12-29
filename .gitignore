@@ -1,2 +1,8 @@
-/packaging/android/*.jks
-/packaging/android/*password*.txt
+*.jks
+*.keystore
+*.p12
+*password*.txt
+TurnersRow-keys/
+/tools/
+/dist/*unsigned*
+__pycache__/

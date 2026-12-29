@@ -55,11 +55,14 @@ def android(tmp):
     run(J / 'java.exe', '-cp', BT / 'lib/d8.jar', 'com.android.tools.r8.D8', '--release', '--min-api', '24', '--lib', PF, '--output', tmp, *cls.rglob('*.class'))
     with zipfile.ZipFile(tmp / 'a.apk', 'a', zipfile.ZIP_DEFLATED) as z: z.write(tmp / 'classes.dex', 'classes.dex')
     run(BT / 'zipalign.exe', '-f', '-p', '4', tmp / 'a.apk', tmp / 'b.apk')
-    key = os.environ.get('ANDROID_KEYSTORE_PATH')
-    alias = os.environ.get('ANDROID_KEY_ALIAS', 'game')
-    if not key or not Path(key).is_file() or not os.environ.get('ANDROID_KEYSTORE_PASSWORD'):
-        raise SystemExit('Set ANDROID_KEYSTORE_PATH and ANDROID_KEYSTORE_PASSWORD to use a private release keystore outside the repository.')
-    run(J / 'java.exe', '-jar', BT / 'lib/apksigner.jar', 'sign', '--ks', key, '--ks-pass', 'env:ANDROID_KEYSTORE_PASSWORD', '--ks-key-alias', alias, '--v4-signing-enabled', 'false', '--out', DIST / 'TurnersRow.apk', tmp / 'b.apk')
+    # Signing keys never live in this repository. GitHub Actions passes them in from encrypted secrets.
+    env = os.environ
+    if not Path(env.get('ANDROID_KEYSTORE_PATH', '')).is_file() or not env.get('ANDROID_KEYSTORE_PASSWORD'):
+        shutil.copy2(tmp / 'b.apk', DIST / 'TurnersRow-unsigned.apk'); print('No signing key here, so the APK is unsigned. The GitHub workflow makes the signed one.'); return
+    new = ['--ks', env['ANDROID_KEYSTORE_PATH'], '--ks-pass', 'env:ANDROID_KEYSTORE_PASSWORD', '--ks-key-alias', 'game']; sign = new
+    if env.get('ANDROID_OLD_KEYSTORE_PATH'): # proves to phones that the new key replaced the first one, so updates keep a player's progress
+        sign = ['--ks', env['ANDROID_OLD_KEYSTORE_PATH'], '--ks-pass', 'env:ANDROID_OLD_KEYSTORE_PASSWORD', '--ks-key-alias', 'game', '--next-signer', *new, '--lineage', env['ANDROID_LINEAGE_PATH'], '--rotation-min-sdk-version', '28']
+    run(J / 'java.exe', '-jar', BT / 'lib/apksigner.jar', 'sign', '--v4-signing-enabled', 'false', *sign, '--out', DIST / 'TurnersRow.apk', tmp / 'b.apk')
 
 DIST.mkdir(exist_ok=True)
 for f in (windows, android):

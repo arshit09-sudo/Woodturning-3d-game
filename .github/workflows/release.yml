@@ -1,0 +1,44 @@
+name: Build and release
+# Runs only when someone with write access starts it, so outside pull requests can never reach the secrets.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Get build tools
+        run: |
+          pip install --quiet pillow
+          S="$(cygpath -u "$ANDROID_HOME")"; mkdir -p tools/bt tools/pf tools/wv
+          if [ ! -d "$S/build-tools/34.0.0" ] || [ ! -d "$S/platforms/android-34" ]; then "$S/cmdline-tools/latest/bin/sdkmanager.bat" "build-tools;34.0.0" "platforms;android-34" < /dev/null; fi
+          cp -r "$S/build-tools/34.0.0" tools/bt/android-14; cp -r "$S/platforms/android-34" tools/pf/android-34
+          curl -sSfL -o wv.zip https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg
+          echo "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74  wv.zip" | sha256sum -c; unzip -q wv.zip -d tools/wv
+      - name: Build and sign
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          OLD: ${{ secrets.ANDROID_OLD_KEYSTORE_BASE64 }}
+          LINEAGE: ${{ secrets.ANDROID_LINEAGE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_OLD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_OLD_KEYSTORE_PASSWORD }}
+        run: |
+          K="$(cygpath -m "$RUNNER_TEMP")/keys"; mkdir -p "$K"; trap 'rm -rf "$K"' EXIT
+          echo "$KEY" | base64 -d > "$K/new.jks"; echo "$OLD" | base64 -d > "$K/old.jks"; echo "$LINEAGE" | base64 -d > "$K/lineage"
+          export ANDROID_KEYSTORE_PATH="$K/new.jks" ANDROID_OLD_KEYSTORE_PATH="$K/old.jks" ANDROID_LINEAGE_PATH="$K/lineage"
+          rm -f dist/*; python packaging/build.py tools
+          java -jar tools/bt/android-14/lib/apksigner.jar verify --verbose --print-certs dist/TurnersRow.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' packaging/android/AndroidManifest.xml)"
+          gh release create "$V" dist/TurnersRow.apk dist/TurnersRow-Windows.zip --target "$GITHUB_SHA" --title "Turner's Row $V" --generate-notes

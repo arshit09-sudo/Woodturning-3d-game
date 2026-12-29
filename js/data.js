@@ -66,6 +66,7 @@
     radium: metal('Radium', 'radioactive', 1600, 4, 0.75, '#c9cfcb', '#9aa39e', { rad: 0.95, glow: '#063529' }),
     plutonium: metal('Plutonium', 'radioactive', 2200, 4, 0.6, '#a9a39c', '#77716a', { rad: 1.1, glow: '#240802' }),
   };
+  TR.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   TR.LINES = 4; /* lines of customers in one day */
   TR.rushTime = (o) => Math.round(110 * (1 + (1 - TR.WOODS[o.wood].hard) * 0.9) + 25 * (TR.state.up.motor || 0));
 

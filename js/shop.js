@@ -7,7 +7,7 @@
   function sun(scene, col, k, x, y, z, size) {
     const d = new T.DirectionalLight(col, k);
     d.position.set(x, y, z); d.castShadow = true;
-    d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -0.0006; d.shadow.normalBias = 0.03; d.shadow.radius = 5;
+    const px = TR.touch ? 1024 : 2048; d.shadow.mapSize.set(px, px); d.shadow.bias = -0.0006; d.shadow.normalBias = 0.03; d.shadow.radius = 5;
     const c = d.shadow.camera; c.left = c.bottom = -size; c.right = c.top = size; c.near = 0.5; c.far = 40;
     scene.add(d, d.target);
     return d;
@@ -86,6 +86,11 @@
     const top = add(s, new T.BoxGeometry(7.4, 0.12, 1.0), planks(1.5, 0.5, 4, '#9a6a3f', '#84562f'), 0.3, COUNTER - 0.06, 0.2); top.castShadow = true;
     box(s, 7.1, 0.9, 0.75, '#5b3526', 0.3, 0.45, 0.2);
     for (let i = 0; i < 9; i++) box(s, 0.05, 0.9, 0.03, '#43261a', -3.1 + i * 0.85, 0.45, -0.19);
+    /* tall phone screens see further up and down: more wall above, and floor on this side of the counter */
+    box(s, 13, 5, 0.2, W, 0, 8.6, Z); box(s, 0.2, 5, 11, W, -6, 8.6, -2); box(s, 0.2, 5, 11, W, 6, 8.6, -2);
+    s.children.slice(-3).forEach((m) => (m.castShadow = false));
+    const near = add(s, new T.PlaneGeometry(13, 12), fl.material, 0, 0, 9); near.rotation.x = -Math.PI / 2; near.castShadow = false;
+    TR.merge(st); TR.merge(s);
     /* till, bell, jar of brushes */
     const till = new T.Group(); till.position.set(1.95, COUNTER, 0.05); till.rotation.y = -0.25; s.add(till);
     box(till, 0.6, 0.2, 0.45, '#3b3f45', 0, 0.1, 0, 0.5); const k = box(till, 0.54, 0.2, 0.3, '#f1e4c8', 0, 0.27, -0.03, 0.5); k.rotation.x = 0.4; box(till, 0.4, 0.17, 0.05, '#25302c', 0, 0.48, -0.15, 0.3);
@@ -234,6 +239,7 @@
     for (let i = 0; i < 27; i++) { const x = -6.5 + i * 0.5; if (Math.abs(x) > 3.1) cyl(s, 0.27, 0.3, 5.2, i % 2 ? '#a53340' : '#96303b', x, 2.6, -4.7, 0.95); }
     box(s, 7.6, 0.3, 2.6, '#5d3822', 0, 0.15, -3.6); box(s, 7.6, 0.05, 0.05, '#d8a441', 0, 0.3, -2.3, 0.4, 0.6);
     add(s, new T.BoxGeometry(3.6, 0.62, 0.07), [mat('#2a1712'), mat('#2a1712'), mat('#2a1712'), mat('#2a1712'), sign('Auction house', 3.6, 0.62, '#3b1a1f', '#f4c04a', 118), mat('#2a1712')], 0, 3.75, -4.8);
+    TR.merge(s);
     /* plinth */
     cyl(s, 0.45, 0.5, 0.95, '#f1e4c8', -1.3, 0.77, -3.3, 0.6); Hall.table = new T.Group(); Hall.table.position.set(-1.3, 1.25, -3.3); s.add(Hall.table); cyl(Hall.table, 0.36, 0.38, 0.06, '#2a1712', 0, 0.03, 0, 0.4);
     /* lectern and auctioneer */

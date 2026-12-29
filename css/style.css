@@ -72,6 +72,8 @@ button.chip.wide { width: auto; padding: 0 14px; background: var(--gold); }
 .steps li.on { color: var(--ink); box-shadow: 0 3px 0 var(--gold); } .steps li.ok { color: var(--green); }
 .meter { flex: 1; height: 16px; border-radius: 8px; background: #dbe3dd; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; transition: transform .15s; }
+.meter { position: relative; } .meter s { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(20, 40, 35, .55); } .meter i.low { background: #d99a12; } .meter i.top { background: linear-gradient(90deg, var(--green), var(--gold)); }
+.rate { font-size: 14px; font-weight: 700; color: var(--dim); min-width: 92px; text-align: right; }
 .pct { font-weight: 800; font-size: 22px; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
 .opts { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
 .opt { flex: none; min-height: 46px; padding: 6px 13px; border-radius: 11px; background: #e9efea; font-weight: 700; text-align: left; line-height: 1.15; }
@@ -137,6 +139,12 @@ button.chip.wide { width: auto; padding: 0 14px; background: var(--gold); }
   .steps { gap: 12px; font-size: 13.5px; flex: 1 0 100%; flex-wrap: nowrap; } .dend { flex: 1; } .dend .btn { flex: 1; } #dock { padding: 12px 12px 16px; gap: 10px; } .dtop.t { flex-wrap: wrap; } h2 { font-size: 22px; }
   .lot { grid-template-columns: 54px 1fr; } .lot .btn { grid-column: 1 / -1; }
   #title { justify-content: flex-end; background: linear-gradient(0deg, rgba(14, 40, 35, .95) 35%, transparent); padding: 26px 20px 40px; } #title .btn { flex: 1; }
+}
+/* phones: the lathe panel in as few rows as possible */
+@media (max-width: 760px) {
+  #dock { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 10px 11px 13px; border-radius: 18px; bottom: max(8px, env(safe-area-inset-bottom)); } #dock .dtop { display: contents; }
+  #dock .steps { order: 1; flex: 1 1 0; min-width: 0; gap: 10px; font-size: 13px; white-space: nowrap; } #dock .steps li svg { width: 11px; height: 11px; } #dock .clock { order: 1; font-size: 13px; } #dock .pct { order: 2; min-width: 0; font-size: 17px; line-height: 1; }
+  #dock .rate { display: none; } #dock .meter { order: 3; flex: 1 0 100%; height: 7px; } #dock .opts { order: 4; flex: 1 1 100%; } #dock .dend { order: 5; flex: 1 1 100%; gap: 8px; } #dock .btn { min-height: 44px; }
 }
 @media (max-height: 560px) and (min-width: 761px) { #dock { gap: 7px; padding: 8px 14px 12px; } #card { max-height: calc(100dvh - 76px); top: calc(50% + 28px); } .cbody { padding-top: 12px; gap: 9px; } .cfoot { padding: 9px 22px 14px; } .job { grid-template-columns: 92px 1fr; } .btn { min-height: 42px; padding: 7px 16px; } #ref { width: 100px; } #title h1 { font-size: 60px; } }
 @media (prefers-reduced-motion: reduce) { #card, .sheet { animation: none; } .btn, #fade, #toast { transition: none; } }

@@ -41,14 +41,21 @@
       const fw = Math.max(0.35, (w - ox * 2) / w), fh = Math.max(0.35, (h - oy * 2) / h), d = Math.max(1.05 / (tan * cam.aspect * fw), 0.88 / (tan * fh));
       VIEW.pos.set(0.3, 1.75, 0.1 + d); VIEW.look.set(0.18, 1.5, 0);
     } else {
-      const fh = Math.max(0.4, (h - oy * 2) / h), fw = Math.max(0.4, (w - ox * 2) / w), d = Math.max(1.75 / (tan * cam.aspect * fw), 1.15 / (tan * fh));
+      const fh = Math.max(0.4, (h - oy * 2) / h), fw = Math.max(0.4, (w - ox * 2) / w), d = Math.max((small && !cr && mode !== 'title' ? 1.35 : 1.75) / (tan * cam.aspect * fw), 1.15 / (tan * fh));
       const title = mode === 'title'; if (title) { ox = small ? 0 : -w * 0.2; oy = small ? h * 0.18 : 0; }
       VIEW.pos.set(0.15, 1.9, d - 0.6); VIEW.look.set(-0.72, 1.5, -2.6);
     }
     cam.setViewOffset(w, h, Math.round(ox), Math.round(oy), w, h); cam.updateProjectionMatrix();
   }
   function setMode(m) { mode = m; uncoach(); snapCam = true; place(); }
-  function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false); place(); }
+  /* sharpness starts lower on phones, and drops a step whenever the game cannot keep up */
+  const SHARP = [2, 1.5, 1.2, 1, 0.8]; let level = TR.touch ? 1 : 0, slow = 0, seen = 0, ticks = 0, lastSc = null;
+  function pace(ms) {
+    if (document.hidden || ms > 250) { slow = seen = 0; return; } /* a pause, not a slow frame */
+    slow += ms; if (++seen < 50) return; const avg = slow / seen; slow = seen = 0;
+    if (avg > 23 && level < SHARP.length - 1) { level++; resize(); }
+  }
+  function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, SHARP[level])); renderer.setSize(innerWidth, innerHeight, false); place(); }
   async function fadeTo(fn) { el.fade.classList.add('on'); await wait(280); fn(); await wait(60); el.fade.classList.remove('on'); }
 
   /* ---------- small interface helpers ---------- */
@@ -74,6 +81,7 @@
     rad: ['Radioactive metal fills your badge while you work. Finish before it reaches 100%.', '#card .spec'],
     tools: ['Try the other chisels. The Parting tool makes straight steps, and the Skew reaches fine detail.', '#dock .opts'],
     cut: ['Be careful near the middle. If you cut right through, the short end falls off.', '#dock .meter'],
+    enough: ['The first mark on the bar is good enough: full price, so you can move on. Or take your time. 90 builds a streak and 97 earns a masterpiece bonus.', '.meter'],
     remover: ['Sprayed the wrong place? Paint remover takes it off again.', '[data-a=thinner]'],
     score: ['Your score sets the pay. A higher score also earns tips and a better reputation.', '#card .big'],
     streak: ['That is a perfect streak. Keep scoring 90 or more and each order pays 10% extra, up to 50%.', '#hud .streak'],
@@ -208,7 +216,7 @@
     const cost = TR.WOODS[o.wood].cost || 0;
     el.dock.innerHTML = `<div class="dtop t"><ol class="steps">${C.steps.map((k, i) => `<li class="${i === C.si ? 'on' : i < C.si ? 'ok' : ''}" ${i === C.si ? 'aria-current="step"' : ''}>${i < C.si ? I.check : ''}${stepName(k)}</li>`).join('')}</ol>${C.limit ? '<span class="clock" id="clk"></span>' : ''}${C.mat.rad ? '<span class="clock" id="rad"></span>' : ''}
         <div class="dend">${id === 'carve' ? `<button class="btn" data-a="blank" ${cost > s.money ? 'disabled' : ''}>New blank${cost ? ' (' + cost + ')' : ''}</button>` : ''}${C.sp && C.sp.found && C.sp.t === 'crack' && !C.sp.fill ? `<button class="btn" data-a="fill">Fill crack (${Math.min(10, s.money)})</button>` : ''}${id === 'stencil' ? '<button class="btn" data-a="undo">Undo</button>' : ''}<button class="btn go" data-a="next">${last ? 'Finish' : 'Next: ' + stepName(C.steps[C.si + 1])}</button></div></div>
-      ${op ? `<div class="opts">${op}</div>` : ''}<div class="dtop"><div class="meter"><i id="bar"></i></div><span class="pct" id="pct"></span></div>`;
+      ${op ? `<div class="opts">${op}</div>` : ''}<div class="dtop"><div class="meter"><i id="bar"></i><s style="left:60%"></s><s style="left:90%"></s></div><span class="rate" id="rate"></span><span class="pct" id="pct"></span></div>`;
     hint(C.studio && id === 'carve' && !C.target ? 'Carve any shape you like. Varied outlines score higher.' : C.studio && id === 'paint' ? 'Press the piece and slide to spray. Or leave it bare.' : C.studio && id === 'stencil' ? 'Click the piece to add a pattern, or skip this.' : STEP[id][1]);
     /* the instruction bar retires once a step has been done three times */
     if (hintFor !== C.job.id + id) { hintFor = C.job.id + id; s.seen['h' + id] = (s.seen['h' + id] || 0) + 1; }
@@ -234,6 +242,8 @@
   function meter(dt) {
     meterT -= dt; if (meterT > 0) return; meterT = 0.12;
     const v = C.scoreOf(C.stepId()), b = $('bar'), p = $('pct'); if (!b) return; b.style.transform = `scaleX(${v / 100})`; p.textContent = v + '%';
+    const ok = v >= 60 || C.studio, w = $('rate'); el.dock.querySelector('[data-a=next]').classList.toggle('go', ok); b.className = v >= 97 ? 'top' : v >= 60 ? '' : 'low'; if (w) w.textContent = C.studio ? '' : v >= 97 ? 'Masterpiece' : v >= 90 ? 'Great' : v >= 75 ? 'Good' : v >= 60 ? 'Good enough' : 'Keep going';
+    if (ok && !C.studio && v < 97 && !S().seen.enough && !C.ptr.down) coach('enough');
     const rd = $('rad'); if (rd) { rd.textContent = 'Badge ' + Math.floor(C.dose) + '%'; rd.classList.toggle('late', C.dose >= 70); if (C.dose >= 100 && !C.doseSaid) { C.doseSaid = true; A.play('no'); toast('Too much radiation. This piece loses 15 points.'); } }
     const k = $('clk'); if (k) { const r = Math.ceil(C.limit - C.time); k.textContent = r > 0 ? r + ' s' : 'Late'; k.classList.toggle('late', r <= 15); if (r <= 0 && !C.lateSaid) { C.lateSaid = true; A.play('no'); toast('Out of time. No rush bonus.'); } }
   }
@@ -269,6 +279,7 @@
     let tip = t >= 95 ? 0.3 : t >= 85 ? 0.15 : t >= 75 ? 0.05 : 0; if (t >= 60) tip += TR.tipBonus() / 100; const tp = Math.round(Math.max(0, base - cost) * tip); if (tp) rows.push(['Tip', tp]);
     const wk = Math.max(0, base - cost); if (rep.sp && t >= 60) rows.push([rep.sp === 'knot' ? 'Natural knot' : 'Gold repair', Math.max(3, Math.round(wk * (rep.sp === 'knot' ? 0.15 : 0.25)))]);
     const run = S().streak + 1; if (t >= 90 && run > 1) rows.push([`Perfect streak, ${run} in a row`, Math.max(1, Math.round(wk * TR.streakBonus(run)))]);
+    if (t >= 97) rows.push(['Masterpiece bonus', Math.max(2, Math.round(wk * 0.25))]);
     let rs = 0; if (o.rush && !rep.late && t >= 60) { rs = Math.round((o.price - cost) * 0.4); rows.push(['Rush bonus', rs]); }
     const sum = rows.reduce((a, r) => a + r[1], 0), wc = Math.min(cost, sum); if (wc) rows.push([TR.WOODS[o.wood].name + ' blank', -wc]);
     return { rows, total: sum - wc, rep: t >= 90 ? 0.2 : t >= 75 ? 0.12 : t >= 60 ? 0.04 : t >= 45 ? -0.06 : -0.15 };
@@ -455,6 +466,7 @@
     ['Lines and days', 'Each day has four lines, and each line pays more than the last. Prices reset the next day. New shapes arrive until day 11.'],
     ['Auction', 'Sell pieces you kept or made yourself. Set a minimum price if you like. You can also bid on materials, special paint and crates.'],
     ['Supplies', 'Buy tools, paints, stencils and decor at any time. Customers only ask for stencils and paints you own, so buying more brings new designs.'],
+    ['Quick or perfect', 'A score of 60 earns the full price, so quick work is fine. 75 adds tips. 90 or more builds a streak, and 97 or more is a masterpiece that pays 25% extra for your work. Only rushed customers have a timer.'],
     ['Perfect streaks', 'Score 90 or more on customer orders in a row. From the second one, each adds 10% to the pay for your work, up to 50%. A lower score resets it. Declining does not.'],
     ['Surprises', 'Some blanks hide something. A knot is hard to cut but pays extra. A crack costs 8 points unless you fill it with gold, which then pays extra. Gems and coins are yours to keep.'],
     ['Radioactive metals', 'Your badge fills while you work. At 100% the piece loses 15 points. The Lead screen slows it down.'],
@@ -505,7 +517,8 @@
   let lastT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t; clockT += dt;
+    if (TR.touch && t - lastT < 10) return; /* 60 pictures a second is plenty on a 120 Hz phone, and keeps it cool */
+    pace(t - lastT); const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t; clockT += dt;
     const k = snapCam ? 1 : Math.min(1, dt * 5); snapCam = false; cur.pos.lerp(VIEW.pos, k); cur.look.lerp(VIEW.look, k); cam.position.copy(cur.pos); cam.lookAt(cur.look);
     let sc = Shop.scene;
     if (C.active && C.piece && !el.dock.hidden) {
@@ -513,13 +526,17 @@
       if (mode === 'craft' && el.modal.hidden) { const v = dt * 1.5, k = (q) => (keys[q] ? 1 : 0); C.nudge((k('ArrowRight') - k('ArrowLeft')) * v, (k('ArrowDown') - k('ArrowUp')) * v * 0.6); C.update(dt); if (C.piece) meter(dt); if (redock && !C.ptr.down) { redock = false; dock(); } }
       else A.quiet();
     } else if (mode === 'hall') { sc = Hall.scene; Hall.update(dt); } else Shop.update(dt, clockT);
+    /* shadows are the second-dearest part: phones redraw them every second or third picture */
+    if (level) { renderer.shadowMap.autoUpdate = false; if (sc !== lastSc || ++ticks % (level > 1 ? 3 : 2) === 0) renderer.shadowMap.needsUpdate = true; } lastSc = sc;
     renderer.render(sc, cam);
   }
+  /* prepare the lathe while the title shows, so the first order opens without a hitch */
+  function warm() { if (C.piece) return; const p = new TR.Piece('pine', 8, 4); C.scene.add(p.mesh); renderer.compile(C.scene, cam); C.scene.remove(p.mesh); renderer.compile(Hall.scene, cam); warm.keep = p; }
   function boot() {
     try { renderer = new T.WebGLRenderer({ canvas: el.view, antialias: true, powerPreference: 'high-performance' }); } catch (e) { document.body.innerHTML = '<p style="color:#fff;padding:40px;font-size:18px">This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload the page.</p>'; return; }
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; cam = new T.PerspectiveCamera(38, 1, 0.1, 80);
-    TR.load(); const env = TR.makeEnv(renderer); Shop.build(env); Hall.build(env); C.build(env); addEventListener('resize', resize); resize(); title(); requestAnimationFrame(frame);
-    TR.debug = { get mode() { return mode; }, get au() { return au; }, renderer, cam, ACT, evening };
+    TR.load(); const env = TR.makeEnv(renderer); Shop.build(env); Hall.build(env); C.build(env); addEventListener('resize', resize); resize(); title(); requestAnimationFrame(frame); setTimeout(warm, 600);
+    TR.debug = { get mode() { return mode; }, get au() { return au; }, get level() { return level; }, pace, renderer, cam, ACT, evening };
   }
   boot();
 })();

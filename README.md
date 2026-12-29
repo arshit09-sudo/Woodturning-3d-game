@@ -11,19 +11,20 @@ A 3D woodturning shop game for the browser. Open `index.html` in Chrome, Edge, F
 5. The auction and supplies are open at any time from the buttons at the top. Between lines you can also make your own pieces.
 6. Small tips appear as you meet each feature. The full list is in Settings, under How to play.
 
-Scores of 90 or more in a row build a perfect streak that raises your pay by up to 50%. Some blanks hide a knot, a crack or a gem.
+Work at your own pace: a score of 60 earns the full price, 75 adds tips, and 97 earns a masterpiece bonus. Scores of 90 or more in a row build a perfect streak that raises your pay by up to 50%. Some blanks hide a knot, a crack or a gem.
 
 Radioactive metals fill your radiation badge while you work. At 100% the piece loses 15 points.
 
-Controls: mouse or touch. At the lathe the tool stays where you left it: hold and drag anywhere, and it moves as far as you drag (up is towards the piece). While the chisel is held at a depth, each new strip it reaches is cut to that depth immediately. The spray can is different: it waits at the bottom and sprays wherever you press. You can also use the arrow keys to move and Space to press. Progress saves in the browser.
+Controls: mouse or touch. At the lathe the tool stays where you left it: hold and drag anywhere, and it moves as far as you drag (up is towards the piece). The spray can is different: it waits at the bottom and sprays wherever you press. You can also use the arrow keys to move and Space to press. Progress saves in the browser.
 
 ## Windows and Android
 
-- `dist/TurnersRow-Windows.zip`: extract it, then open `Turner's Row.exe`. F11 is full screen.
-- `dist/TurnersRow.apk`: copy it to an Android phone (Android 7 or newer) and open it to install.
-- `packaging/`: the source of both, and `build.py` to rebuild them. Release signing credentials stay outside this repository. Set `ANDROID_KEYSTORE_PATH` to the private keystore file and `ANDROID_KEYSTORE_PASSWORD` to its password before building. GitHub Actions builds should use encrypted repository secrets.
+Download the newest version from [Releases](https://github.com/arshit09-sudo/Woodturning-3d-game/releases/latest):
 
-The release signing key was rotated after the previous keystore was included in Git history. Android will require users of the earlier APK to uninstall it before installing an APK signed with the new key.
+- `TurnersRow-Windows.zip`: extract it, then open `Turner's Row.exe`. F11 is full screen.
+- `TurnersRow.apk`: open it on an Android phone (Android 7 or newer) to install. Install updates over the old version to keep your progress.
+
+To publish an update, raise `versionCode` and `versionName` in `packaging/android/AndroidManifest.xml`, push, then open Actions, choose "Build and release" and press Run workflow. GitHub builds both files and signs the APK with keys held in encrypted repository secrets. The keys are not in this repository.
 
 ## Files
 

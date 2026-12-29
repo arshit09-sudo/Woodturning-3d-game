@@ -25,6 +25,9 @@
     [-3.3, 3.2].forEach((x) => box(s, 0.8, 0.6, 1.2, '#2b3438', x, -2.33, 0, 0.6));
     box(s, 1.25, 2.6, 1.35, G, -3.5, -0.62, -0.05, 0.45); cyl(s, 0.675, 0.675, 1.25, G, -3.5, 0.68, -0.05, 0.45).rotation.z = Math.PI / 2;
     box(s, 0.62, 0.44, 0.03, '#2b3438', -3.5, -0.75, 0.64, 0.5); ball(s, 0.075, '#6fd07a', -3.65, -0.7, 0.66, 0.4); ball(s, 0.075, '#f2b134', -3.38, -0.7, 0.66, 0.4);
+    /* cupboard under the bench, seen on tall screens */
+    box(s, 26, 6, 0.1, '#6b4a30', 0, -6.3, 1.2, 0.8); for (let i = -4; i < 5; i++) { box(s, 1.7, 2.3, 0.06, '#7d5839', i * 1.9, -4.7, 1.27, 0.75); cyl(s, 0.06, 0.06, 0.08, '#d9b04a', i * 1.9 + 0.62, -4.0, 1.33, 0.3, 0.8).rotation.x = Math.PI / 2; }
+    TR.merge(s);
     C.chuck = new T.Group(); C.chuck.position.x = -L / 2; s.add(C.chuck);
     const c1 = cyl(C.chuck, 0.36, 0.42, 0.34, ST, -0.36, 0, 0, 0.25, 0.9); c1.rotation.z = -Math.PI / 2; const c2 = cyl(C.chuck, 0.15, 0.3, 0.2, '#8d959b', -0.1, 0, 0, 0.25, 0.9); c2.rotation.z = -Math.PI / 2;
     for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; box(C.chuck, 0.22, 0.13, 0.13, '#5d666c', -0.34, Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0.3, 0.8); }
@@ -118,7 +121,7 @@
     C.si = 0; C.tool = 'gouge'; C.size = 1; C.thinner = false;
     C.color = C.studio ? TR.state.paints[0] : (o.bands[0] || { c: TR.state.paints[0] }).c;
     C.stColor = C.studio ? TR.state.paints[0] : (o.stencils[0] || { c: 'white' }).c; C.stencil = C.studio ? TR.state.stencils[0] : (o.stencils[0] || { p: 'dots' }).p;
-    C.time = 0; C.dose = 0; C.doseSaid = false; C.wear = 0; C.wearSaid = false; C.sp = o.sp && !o.sp.done ? Object.assign({ found: false, show: 0 }, o.sp) : null; C.limit = o.rush ? TR.rushTime(o) : 0; C.mat = TR.WOODS[o.wood]; dropAll(); C.lateSaid = false;
+    C.time = 0; C.dose = 0; C.doseSaid = false; C.wear = 0; C.wearSaid = false; C.over = []; C.sp = o.sp && !o.sp.done ? Object.assign({ found: false, show: 0 }, o.sp) : null; C.limit = o.rush ? TR.rushTime(o) : 0; C.mat = TR.WOODS[o.wood]; dropAll(); C.lateSaid = false;
     C.ptr = { x: 0, r: 1.35, gap: 0, down: false }; C.tip = { x: 0, r: 1.35 }; C.spin = 0; C.spinT = 1; C.press = 0;
     const w = TR.WOODS[o.wood], tint = new T.Color(w.a).lerp(new T.Color(w.b), 0.25);
     C.chips.m.material.color.copy(tint); C.chips.m.material.metalness = w.metal ? 0.9 : 0; C.chips.m.material.roughness = w.metal ? 0.3 : 0.9; park(C.chips); park(C.dust);
@@ -217,7 +220,7 @@
   C.swap = function (k) { C.tool = k; C.applyTool(); C.ptr.r = Math.max(C.ptr.r, contact(C.tip.x, TR.CHISELS[k]) + 0.05); };
   C.next = function () { if (C.si < C.steps.length - 1) { C.si++; C.enter(); return true; } return false; };
   C.blank = function () { /* fresh wood after a spoiled piece */
-    const w = C.piece.wood; dropAll(); C.sp = null; C.wear = 0; C.wearSaid = false; C.piece.dispose(); C.piece = new TR.Piece(w); C.scene.add(C.piece.mesh); C.si = 0; C.enter();
+    const w = C.piece.wood; dropAll(); C.sp = null; C.wear = 0; C.wearSaid = false; C.over = []; C.piece.dispose(); C.piece = new TR.Piece(w); C.scene.add(C.piece.mesh); C.si = 0; C.enter();
   };
   C.applyTool = function () {
     Object.keys(C.blades).forEach((k) => (C.blades[k].visible = k === C.tool));
@@ -225,7 +228,7 @@
     C.can.color.set(C.thinner ? '#dfe3e6' : TR.PAINTS[C.color].hex); C.cone.material.color.set(C.thinner ? '#ffffff' : TR.PAINTS[C.color].hex);
     C.ringM.color.set(TR.PAINTS[C.stColor].hex);
   };
-  C.padWidth = () => 0.2 + 0.09 * (TR.state.up.block || 0);
+  C.padWidth = () => 0.3 + 0.1 * (TR.state.up.block || 0);
   C.sprayHalf = () => [0.09, 0.2, 0.42][C.size];
   function buildStrip() {
     while (C.strip.children.length) { const m = C.strip.children[0]; m.geometry.dispose(); C.strip.remove(m); }
@@ -276,18 +279,18 @@
     if (id === 'carve') {
       const ch = TR.CHISELS[C.tool], want = P.down ? P.r : Math.max(P.r, contact(tip.x, ch));
       if (P.down) {
+        const knot = C.sp && C.sp.t === 'knot' ? (C.sp.i / (N - 1) - 0.5) * L : 99, rate = ch.rate * Math.pow(C.mat.hard, 0.6) * (C.mat.metal ? 1 + 0.3 * (TR.state.up.carbide || 0) : 1) * (1 + 0.25 * (TR.state.up.steel || 0)) * dt, stop = C.target ? [1, 0.45, 0.12][TR.state.up.stop || 0] : 1;
         const a = Math.max(0, Math.ceil(xi(tip.x - ch.half))), b = Math.min(N - 1, Math.floor(xi(tip.x + ch.half)));
         for (let i = a; i <= b; i++) {
           const q = ((i / (N - 1) - 0.5) * L - tip.x) / ch.half, w = Math.max(0, want + ch.f(q) / RB), over = p.r[i] - w;
-          /* A stroke sets each newly reached strip to the current depth immediately. */
-          if (over > 0) { p.r[i] = w; p.rough[i] = Math.min(1, p.rough[i] + Math.min(1, over * 12)); act += over; }
+          if (over > 0) { const c = Math.min(over, rate * (Math.abs((i / (N - 1) - 0.5) * L - knot) < 0.17 ? 0.4 : 1) * (C.target && p.r[i] <= C.target[i] ? stop : 1) * (C.target ? 1 + 1.6 * clamp((p.r[i] - C.target[i] - 0.04) / 0.14, 0, 1) : 1.8)); /* waste comes off fast, then the cut slows near the line for control */ p.r[i] -= c; p.rough[i] = Math.min(1, p.rough[i] + c * 12); act += c; }
         }
         if (act > 0) { part(); reveal(); p.refresh(); drawGuide(); }
       }
       const depth = P.down ? Math.max(want, contact(tip.x, ch)) : want; tip.r += (depth - tip.r) * Math.min(1, dt * 26); if (P.down && tip.r < contact(tip.x, ch)) tip.r = contact(tip.x, ch);
       const f = clamp((act / dt) / (9 * C.mat.hard), 0, 1); C.press += (f - C.press) * Math.min(1, dt * 14); TR.audio.cut(C.press, C.mat.metal);
       const sh = C.press * 0.008; C.tools.carve.position.set(tip.x + rnd(-sh, sh), -tip.r * RB + rnd(-sh, sh), 0.05); C.tools.carve.rotation.set(-0.22, 0, clamp(tip.x * 0.035, -0.1, 0.1));
-      if (act > 0) { C.acc = Math.min(5, (C.acc || 0) + Math.min(act, 0.45) * 9); while (C.acc > 1) { C.acc -= 1; emit(C.chips, tip.x + rnd(-0.1, 0.1), -tip.r * RB, 0.15, rnd(-1.3, 1.3), rnd(0.4, 2.3), rnd(0.7, 2.4), rnd(2.2, 5), rnd(0.6, 1.25)); if (C.mat.metal && C.mat.hard < 0.6) { C.dust.m.material.color.set('#ffb04a'); emit(C.dust, tip.x, -tip.r * RB, 0.2, rnd(-2.4, 2.4), rnd(-0.5, 2), rnd(1, 3), rnd(0.15, 0.4), rnd(0.5, 1)); } } }
+      if (act > 0) { C.acc = (C.acc || 0) + act * 9; while (C.acc > 1) { C.acc -= 1; emit(C.chips, tip.x + rnd(-0.1, 0.1), -tip.r * RB, 0.15, rnd(-1.3, 1.3), rnd(0.4, 2.3), rnd(0.7, 2.4), rnd(2.2, 5), rnd(0.6, 1.25)); if (C.mat.metal && C.mat.hard < 0.6) { C.dust.m.material.color.set('#ffb04a'); emit(C.dust, tip.x, -tip.r * RB, 0.2, rnd(-2.4, 2.4), rnd(-0.5, 2), rnd(1, 3), rnd(0.15, 0.4), rnd(0.5, 1)); } } }
     } else {
       if (C.slide > 0) { C.slide -= dt; if (Math.abs(tip.x - P.x) < 0.05) C.slide = 0; }
       const on = P.down && (id === 'paint' ? !(C.slide > 0) : P.gap < 0.1) && Math.abs(tip.x) < L / 2 + 0.15, h = id === 'paint' ? C.sprayHalf() : C.padWidth(), r = C.radiusAt(tip.x);
@@ -297,10 +300,11 @@
       const g = C.tools[id];
       if (id === 'sand') {
         if (on) { let worn = 0; for (let i = a; i <= b; i++) { const d = Math.abs((i / (N - 1) - 0.5) * L - tip.x); if (d > h || !p.r[i]) continue; const was = p.rough[i];
+          if (was <= 0 && (C.over[i] = (C.over[i] || 0) + dt) < 0.6) continue; /* a moment's grace for a relaxed hand */
           if (was <= 0) { /* already smooth, so the paper now wears the piece away: quickly in soft wood, slowly in metal */
             const c = Math.min(Math.max(0, p.r[i] - 0.07), dt * 0.05 * C.mat.hard * clamp((h - d) / 0.08, 0, 1)); p.r[i] -= c; worn += c; act += c; if (C.target) C.wear = Math.max(C.wear, C.target[i] - p.r[i]); continue;
           }
-          const c = Math.min(was, dt * 2.6); p.rough[i] -= c; act += c; const m = (p.r[Math.max(0, i - 1)] + p.r[Math.min(N - 1, i + 1)]) / 2; if (p.r[i - 1] && p.r[i + 1]) p.r[i] += clamp(m - p.r[i], -0.004, 0.004) * 0.35; }
+          const c = Math.min(was, dt * 3.6); p.rough[i] -= c; act += c; const m = (p.r[Math.max(0, i - 1)] + p.r[Math.min(N - 1, i + 1)]) / 2; if (p.r[i - 1] && p.r[i + 1]) p.r[i] += clamp(m - p.r[i], -0.004, 0.004) * 0.35; }
           if (worn) { reveal(); drawGuide(); if (C.wear > 0.015 && !C.wearSaid) { C.wearSaid = true; if (C.onWear) C.onWear(); } } p.refresh(); }
         TR.audio.loop('sand', on ? (act > 0 ? 0.4 : 0.16) : 0);
         if (act > 0) for (let i = 0; i < 2; i++) emit(C.dust, tip.x + rnd(-h, h), y, 0.2, rnd(-0.6, 0.6), rnd(-0.2, 0.9), rnd(0.3, 1.2), rnd(0.4, 1.1), rnd(0.6, 1.5));
@@ -321,7 +325,7 @@
         aim.set(0, y - g.position.y + 0.48, -0.2); const far = aim.length(), pw = C.sprayHalf(); /* the mist reaches from the nozzle to the surface */
         C.cone.scale.set(pw, far, pw * 0.7); C.cone.position.set(0, -0.48 + aim.y / 2, 0.25); C.cone.quaternion.setFromUnitVectors(DOWN, aim.normalize());
       } else if (id === 'varnish') {
-        if (on) { for (let i = a; i <= b; i++) { const d = Math.abs((i / (N - 1) - 0.5) * L - tip.x); if (d > h || p.gloss[i] >= 1) continue; const c = Math.min(1 - p.gloss[i], dt * 2.4); p.gloss[i] += c; act += c; } p.refresh(); }
+        if (on) { for (let i = a; i <= b; i++) { const d = Math.abs((i / (N - 1) - 0.5) * L - tip.x); if (d > h || p.gloss[i] >= 1) continue; const c = Math.min(1 - p.gloss[i], dt * 3.6); p.gloss[i] += c; act += c; } p.refresh(); }
         TR.audio.loop('brush', on ? (act > 0 ? 0.42 : 0.16) : 0); g.position.set(tip.x, y, 0.12); g.rotation.x = -0.25;
       } else if (id === 'stencil') {
         const x = clamp(tip.x, -L / 2 + TR.BAND / 2, L / 2 - TR.BAND / 2); g.position.set(x, 0, 0); let m = 0; for (let i = Math.round(xi(x - 0.25)); i <= xi(x + 0.25); i++) m = Math.max(m, p.r[clamp(i, 0, N - 1)]); C.ring.scale.set(m * RB + 0.02, 1, m * RB + 0.02);
