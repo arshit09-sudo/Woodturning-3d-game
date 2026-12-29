@@ -4,5 +4,5 @@
 *password*.txt
 TurnersRow-keys/
 /tools/
-/dist/*unsigned*
 __pycache__/
+/dist/
