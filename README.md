@@ -1,5 +1,7 @@
 # Turner's Row
 
+**Carve, paint and sell wooden pieces in your own 3D woodturning shop.** [Download for Windows, Android or web](https://github.com/arshit09-sudo/Woodturning-3d-game/releases/latest)
+
 A 3D woodturning shop game for the browser. Open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install, and it works offline.
 
 ## How it plays
