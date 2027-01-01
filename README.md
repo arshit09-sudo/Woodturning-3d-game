@@ -1,6 +1,8 @@
 # Turner's Row
 
-**Carve, paint and sell wooden pieces in your own 3D woodturning shop.** [Download for Windows, Android or web](https://github.com/arshit09-sudo/Woodturning-3d-game/releases/latest)
+**Carve, paint and sell wooden pieces in your own 3D woodturning shop.** [Download for Windows, Android or web](https://github.com/Arshit-Tripathi/Woodturning-3d-game/releases/latest)
+
+![A customer ordering in Turner's Row](screenshots/shop.png)
 
 A 3D woodturning shop game for the browser. Open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install, and it works offline.
 
@@ -21,7 +23,7 @@ Controls: mouse or touch. At the lathe the tool stays where you left it: hold an
 
 ## Downloads
 
-Download the newest version from [Releases](https://github.com/arshit09-sudo/Woodturning-3d-game/releases/latest):
+Download the newest version from [Releases](https://github.com/Arshit-Tripathi/Woodturning-3d-game/releases/latest):
 
 - `TurnersRow-Windows.zip`: extract it, then open `Turner's Row.exe`. F11 is full screen.
 - `TurnersRow.apk`: open it on an Android phone (Android 7 or newer) to install. Install updates over the old version to keep your progress.
