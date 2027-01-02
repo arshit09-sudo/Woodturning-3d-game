@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Turner's Row")]
 [assembly: AssemblyProduct("Turner's Row")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 static class Program {
     public static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
