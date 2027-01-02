@@ -10,8 +10,8 @@ A 3D woodturning shop game for the browser. Open `index.html` in Chrome, Edge, F
 
 1. Customers line up and name a shape, a material and a price. Accept, decline or ask for more. You must take the last order, or restart the line.
 2. At the lathe: carve to the white line, smooth (too much sanding wears the shape away), paint, stencil, and varnish or polish. Cut right through and the short end falls off.
-3. The customer pays by score. You can also keep a piece for auction.
-4. Each day has four lines. Every customer in a line pays more than anyone in the line before, from pine up to gold and plutonium. Prices reset the next day.
+3. The customer pays by score. You can also keep a piece for auction, which costs the material but no reputation.
+4. Each day has four lines. Every customer in a line pays more than anyone in the line before, from pine up to gold and plutonium. Each order you deliver in one sitting also raises what later customers pay; reloading or starting a new game brings prices back to normal.
 5. The auction and supplies are open at any time from the buttons at the top. Between lines you can also make your own pieces.
 6. Small tips appear as you meet each feature. The full list is in Settings, under How to play.
 

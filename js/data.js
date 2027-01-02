@@ -68,6 +68,11 @@
   };
   TR.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   TR.LINES = 4; /* lines of customers in one day */
+  /* Every order delivered in one sitting raises what the next customers pay for your work.
+     It is deliberately not saved, so a reload or a new game starts from normal prices again. */
+  const PAY_STEP = 0.06;
+  TR.session = { served: 0, atLine: 0 };
+  TR.pay = (o) => { const c = TR.WOODS[o.wood].cost; return c + Math.round((o.price - c) * (1 + TR.session.served * PAY_STEP)); };
   TR.rushTime = (o) => Math.round(110 * (1 + (1 - TR.WOODS[o.wood].hard) * 0.9) + 25 * (TR.state.up.motor || 0));
 
   TR.PAINTS = {
@@ -219,36 +224,36 @@
     gouge: { name: 'Gouge', note: 'Round, for curves', half: 0.2, f: (q) => 0.2 * (1 - Math.sqrt(Math.max(0, 1 - q * q))), rate: 1.1 },
     skew: { name: 'Skew', note: 'Pointed, for detail', half: 0.09, f: (q) => 0.09 * Math.abs(q), rate: 1.0 },
     parting: { name: 'Parting tool', note: 'Narrow and flat', half: 0.055, f: () => 0, rate: 0.95 },
-    rougher: { name: 'Roughing gouge', note: 'Clears wood quickly', half: 0.36, f: (q) => 0.05 * q * q, rate: 1.7, unlock: 120 },
-    bead: { name: 'Beading tool', note: 'Leaves a round bead', half: 0.15, f: (q) => 0.11 * (1 - q * q), rate: 1.0, unlock: 180 },
+    rougher: { name: 'Roughing gouge', note: 'Clears wood quickly', half: 0.36, f: (q) => 0.05 * q * q, rate: 1.7, unlock: 900 },
+    bead: { name: 'Beading tool', note: 'Leaves a round bead', half: 0.15, f: (q) => 0.11 * (1 - q * q), rate: 1.0, unlock: 1600 },
   };
 
   TR.UPGRADES = {
-    steel: { name: 'Sharper steel', note: 'Chisels cut 25% faster per level', costs: [80, 190, 380] },
-    stop: { name: 'Depth stop', note: 'Slows the chisel once you reach the line', costs: [140, 340] },
-    block: { name: 'Bigger sanding block', note: 'Sands and varnishes a wider strip', costs: [70, 180] },
-    nozzle: { name: 'Fine paint nozzle', note: 'Crisper paint edges', costs: [90] },
-    carbide: { name: 'Carbide tips', note: 'Metals cut 30% faster per level', costs: [250, 700, 1600] },
-    shield: { name: 'Lead screen', note: 'Radiation builds up 35% slower per level', costs: [400, 1200] },
-    motor: { name: 'Rush-hour motor', note: '25 more seconds on rush orders', costs: [110, 220] },
+    steel: { name: 'Sharper steel', note: 'Chisels cut 25% faster per level', costs: [400, 2200, 7500] },
+    stop: { name: 'Depth stop', note: 'Slows the chisel once you reach the line', costs: [1200, 6000] },
+    block: { name: 'Bigger sanding block', note: 'Sands and varnishes a wider strip', costs: [350, 2500] },
+    nozzle: { name: 'Fine paint nozzle', note: 'Crisper paint edges', costs: [1800] },
+    carbide: { name: 'Carbide tips', note: 'Metals cut 30% faster per level', costs: [2000, 8000, 24000] },
+    shield: { name: 'Lead screen', note: 'Radiation builds up 35% slower per level', costs: [4000, 15000] },
+    motor: { name: 'Rush-hour motor', note: '25 more seconds on rush orders', costs: [1500, 6500] },
   };
   TR.DECOR = {
-    rug: { name: 'Woven rug', cost: 60, tip: 3 },
-    plants: { name: 'Potted plants', cost: 90, tip: 4 },
-    radio: { name: 'Old radio', cost: 130, tip: 5 },
-    lamps: { name: 'Pendant lamps', cost: 170, tip: 6 },
-    cat: { name: 'Shop cat', cost: 260, tip: 9, note: 'Click the cat to pet it.' },
-    sign: { name: 'Gilded sign', cost: 420, tip: 12 },
+    rug: { name: 'Woven rug', cost: 600, tip: 3 },
+    plants: { name: 'Potted plants', cost: 1400, tip: 4 },
+    radio: { name: 'Old radio', cost: 2800, tip: 5 },
+    lamps: { name: 'Pendant lamps', cost: 5000, tip: 6 },
+    cat: { name: 'Shop cat', cost: 9000, tip: 9, note: 'Click the cat to pet it.' },
+    sign: { name: 'Gilded sign', cost: 18000, tip: 12 },
   };
   TR.PAINT_PACKS = {
-    warm: { name: 'Orange, pink and plum', items: ['orange', 'pink', 'plum'], cost: 75 },
-    cool: { name: 'Teal, navy and mint', items: ['teal', 'navy', 'mint'], cost: 95 },
-    pastel: { name: 'Cream, peach and lilac', items: ['cream', 'peach', 'lilac'], cost: 110 },
-    earth: { name: 'Terracotta, olive and sand', items: ['terracotta', 'olive', 'sand'], cost: 125 },
-    jewel: { name: 'Crimson, emerald and turquoise', items: ['crimson', 'emerald', 'turquoise'], cost: 150 },
-    neon: { name: 'Hot pink, lime and electric blue', items: ['hotpink', 'lime', 'electric'], cost: 180 },
+    warm: { name: 'Orange, pink and plum', items: ['orange', 'pink', 'plum'], cost: 500 },
+    cool: { name: 'Teal, navy and mint', items: ['teal', 'navy', 'mint'], cost: 900 },
+    pastel: { name: 'Cream, peach and lilac', items: ['cream', 'peach', 'lilac'], cost: 1500 },
+    earth: { name: 'Terracotta, olive and sand', items: ['terracotta', 'olive', 'sand'], cost: 2400 },
+    jewel: { name: 'Crimson, emerald and turquoise', items: ['crimson', 'emerald', 'turquoise'], cost: 3800 },
+    neon: { name: 'Hot pink, lime and electric blue', items: ['hotpink', 'lime', 'electric'], cost: 6000 },
   };
-  TR.STENCIL_COST = { diamonds: 45, stars: 60, leaves: 70, hearts: 70, key: 95, scales: 110, rope: 80, flowers: 85, moons: 100, snow: 120, paws: 130 };
+  TR.STENCIL_COST = { diamonds: 250, stars: 400, leaves: 600, hearts: 850, key: 1200, rope: 1600, flowers: 2100, scales: 2700, moons: 3400, snow: 4200, paws: 5200 };
 
   /* ---------- saved state ---------- */
   const KEY = 'turnersrow.v1';
@@ -282,7 +287,7 @@
       }
     } catch (e) { /* unreadable save: start fresh */ }
   };
-  TR.newGame = function () { TR.state = fresh(); TR.save(); };
+  TR.newGame = function () { TR.state = fresh(); TR.session.served = TR.session.atLine = 0; TR.save(); };
 
   /* a snapshot taken as each line arrives lets a player swap that line for a new one */
   TR.snapshot = function () {
@@ -293,6 +298,7 @@
     const keepId = TR.state.nid, seen = TR.state.seen, snap = TR.state.snap;
     if (snap) TR.state = Object.assign(fresh(), JSON.parse(snap));
     TR.state.nid = keepId; TR.state.seen = seen;
+    TR.session.served = TR.session.atLine; /* a restarted line gives back its pay rise too */
     TR.startLine();
   };
   TR.startDay = function () { /* a new day: prices drop back to the first line's level */
@@ -309,6 +315,7 @@
   };
   TR.startLine = function () {
     const s = TR.state;
+    TR.session.atLine = TR.session.served;
     s.phase = 'day'; s.idx = 0; s.line = null; s.lineBase = s.today.earned;
     s.salesLeft = 3; s.lots = TR.makeLots(); s.trend = makeTrend();
     TR.snapshot();

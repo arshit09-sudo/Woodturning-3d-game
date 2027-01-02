@@ -79,6 +79,8 @@ button.chip.wide { width: auto; padding: 0 14px; background: var(--gold); }
 .opt { flex: none; min-height: 46px; padding: 6px 13px; border-radius: 11px; background: #e9efea; font-weight: 700; text-align: left; line-height: 1.15; }
 .opt small { display: block; font-size: 12.5px; font-weight: 500; color: var(--dim); }
 .opt.on { background: var(--teal); color: #fff; } .opt.on small { color: #cfe5df; }
+.opt.pick { min-width: 60px; padding: 4px 8px; display: grid; place-items: center; }
+.tool { height: 56px; width: 35px; display: block; }
 .opt img { height: 30px; display: block; } .opt.on img { filter: invert(1); }
 /* colours stand in a strip up the side, within reach of a thumb */
 #pal { position: fixed; z-index: 5; right: 12px; top: 68px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--paper); border-radius: 16px; padding: 9px; box-shadow: 0 4px 16px rgba(10, 28, 24, .3); display: grid; grid-template-columns: repeat(2, 44px); gap: 9px; align-content: start; scrollbar-width: none; }
@@ -146,5 +148,5 @@ button.chip.wide { width: auto; padding: 0 14px; background: var(--gold); }
   #dock .steps { order: 1; flex: 1 1 0; min-width: 0; gap: 10px; font-size: 13px; white-space: nowrap; } #dock .steps li svg { width: 11px; height: 11px; } #dock .clock { order: 1; font-size: 13px; } #dock .pct { order: 2; min-width: 0; font-size: 17px; line-height: 1; }
   #dock .rate { display: none; } #dock .meter { order: 3; flex: 1 0 100%; height: 7px; } #dock .opts { order: 4; flex: 1 1 100%; } #dock .dend { order: 5; flex: 1 1 100%; gap: 8px; } #dock .btn { min-height: 44px; }
 }
-@media (max-height: 560px) and (min-width: 761px) { #dock { gap: 7px; padding: 8px 14px 12px; } #card { max-height: calc(100dvh - 76px); top: calc(50% + 28px); } .cbody { padding-top: 12px; gap: 9px; } .cfoot { padding: 9px 22px 14px; } .job { grid-template-columns: 92px 1fr; } .btn { min-height: 42px; padding: 7px 16px; } #ref { width: 100px; } #title h1 { font-size: 60px; } }
+@media (max-height: 560px) and (min-width: 761px) { .tool { height: 40px; width: 25px; } #dock { gap: 7px; padding: 8px 14px 12px; } #card { max-height: calc(100dvh - 76px); top: calc(50% + 28px); } .cbody { padding-top: 12px; gap: 9px; } .cfoot { padding: 9px 22px 14px; } .job { grid-template-columns: 92px 1fr; } .btn { min-height: 42px; padding: 7px 16px; } #ref { width: 100px; } #title h1 { font-size: 60px; } }
 @media (prefers-reduced-motion: reduce) { #card, .sheet { animation: none; } .btn, #fade, #toast { transition: none; } }

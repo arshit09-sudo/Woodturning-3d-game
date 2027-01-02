@@ -80,14 +80,14 @@
     vip: ['Collectors pay well, but only pay in full for a score of 80 or more.', '#card .price'],
     metal: ['Metal cuts more slowly than wood. Carbide tips from Supplies speed it up.', '#card .spec'],
     rad: ['Radioactive metal fills your badge while you work. Finish before it reaches 100%.', '#card .spec'],
-    tools: ['Try the other chisels. The Parting tool makes straight steps, and the Skew reaches fine detail.', '#dock .opts'],
+    tools: ['Try the other chisels. The narrow flat one makes straight steps, and the pointed one reaches fine detail.', '#dock .opts'],
     cut: ['Be careful near the middle. If you cut right through, the short end falls off.', '#dock .meter'],
     enough: ['The first mark on the bar is good enough: full price, so you can move on. Or take your time. 90 builds a streak and 97 earns a masterpiece bonus.', '.meter'],
     remover: ['Sprayed the wrong place? Paint remover takes it off again.', '[data-a=thinner]'],
     score: ['Your score sets the pay. A higher score also earns tips and a better reputation.', '#card .big'],
     streak: ['That is a perfect streak. Keep scoring 90 or more and each order pays 10% extra, up to 50%.', '#hud .streak'],
     keep: ['Proud of this one? You can keep a piece and sell it at auction instead.', '[data-a=keep]'],
-    lines: ['Line finished. The next line has richer customers. Prices go back down when a new day starts.', '[data-a=nextline]'],
+    lines: ['Line finished. The next line has richer customers.', '[data-a=nextline]'],
     studio: ['You can also make a piece of your own design here, then sell it at auction.', '[data-a=studio]'],
     hall: ['Sell from your stock, or bid on a lot. Pieces in the style that is in demand sell for more.', '#card h2'],
     pitch: ['You can talk the piece up once per sale. It may raise the bids, or bore the room.', '[data-a=pitch]'],
@@ -143,7 +143,7 @@
   const isLast = () => S().idx === S().line.length - 1;
   function offer(line) {
     if (mode !== 'shop' || S().phase !== 'day' || !S().line || !S().line[S().idx]) return;
-    const s = S(), o = (order = s.line[s.idx]), last = isLast(), k = o.k || 1, w = TR.WOODS[o.wood];
+    const s = S(), o = (order = s.line[s.idx]), last = isLast(), k = o.k || 1, w = TR.WOODS[o.wood], pay = TR.pay(o);
     const cols = [...new Set(o.bands.map((b) => b.c))];
     A.talk(o.look.voice, (line || o.say).split(' ').length);
     if (Shop.head()) Shop.head().mood(line && /^No/.test(line) ? 'sad' : 'flat');
@@ -153,14 +153,14 @@
         <ul class="spec"><li><b>${TR.SHAPES[o.shape].name}</b></li><li><span class="sw" style="background:linear-gradient(135deg,${w.a},${w.b})"></span>${w.name}${w.metal ? `<span class="kind">${w.kind}</span>` : ''}</li>
         <li>${cols.length ? cols.map(swatch).join('') : w.metal ? 'No paint, just polish' : 'No paint, just varnish'}</li>
         ${o.stencils.map((q) => `<li>${swatch(q.c)} ${TR.STENCILS[q.p]}</li>`).join('')}</ul></div>
-      <div class="price">${money(o.price)}<span class="tag ${k < 0.8 ? 'bad' : k > 1.15 ? 'good' : ''}">${k < 0.8 ? 'Low offer' : k > 1.15 ? 'Generous' : 'Fair price'}</span></div>
-      <p class="note">${w.cost ? `${w.name} costs you ${w.cost}, so about ${o.price - w.cost} is for your work.` : 'The wood is free, so it is all for your work.'}</p>
+      <div class="price">${money(pay)}<span class="tag ${k < 0.8 ? 'bad' : k > 1.15 ? 'good' : ''}">${k < 0.8 ? 'Low offer' : k > 1.15 ? 'Generous' : 'Fair price'}</span></div>
+      <p class="note">${w.cost ? `${w.name} costs you ${w.cost}, so about ${pay - w.cost} is for your work.` : 'The wood is free, so it is all for your work.'}</p>
       ${w.rad ? '<p class="warn">Radioactive. Work quickly, before your badge reaches 100%.</p>' : ''}
       ${o.vip ? '<p class="note">Pays in full only for a score of 80 or more.</p>' : o.rush ? `<p class="note">Pays 40% extra for your work if you finish in ${TR.rushTime(o)} seconds.</p>` : ''}
 `,
       `${last ? '<p class="note"><b>Last in line.</b> Take this order or restart the line.</p>' : ''}<div class="row tri"><button class="btn go" data-a="accept">Accept</button>${last ? '<button class="btn" data-a="restart">Restart line</button>' : '<button class="btn" data-a="reject">Decline</button>'}<button class="btn" data-a="haggle" ${o.haggled ? 'disabled' : ''}>${o.haggled ? 'Price settled' : 'Ask for more'}</button></div>`);
     const sn = s.seen;
-    coach('offer', s.streak && 'streak', last && 'last', w.rad && 'rad', o.rush && 'rush', o.vip && 'vip', w.metal && 'metal', s.idx > 0 && 'haggle', k < 0.8 && 'low', s.money >= 75 && sn.haggle && 'supplies', (s.stock.length || s.lineNo > 1) && 'auction');
+    coach('offer', s.streak && 'streak', last && 'last', w.rad && 'rad', o.rush && 'rush', o.vip && 'vip', w.metal && 'metal', s.idx > 0 && 'haggle', k < 0.8 && 'low', s.money >= 250 && sn.haggle && 'supplies', (s.stock.length || s.lineNo > 1) && 'auction');
   }
   ACT.accept = () => { const o = order; if (!o || mode !== 'shop' || el.card.hidden) return; if (Shop.head()) Shop.head().mood('happy'); fadeTo(() => startCraft(o)); el.card.hidden = true; };
   ACT.reject = () => { if (!order || isLast() || el.card.hidden) return; order.served = false; step('sad', 'Declined'); };
@@ -204,12 +204,24 @@
     el.ref.innerHTML = o.studio && !o.shape ? '' : `<img class="pic" src="${o.studio ? TR.shapeThumb(o.shape, o.wood) : TR.orderThumb(o)}" alt="Target piece">${TR.SHAPES[o.shape].name}${o.studio ? '' : `<div class="sws">${[...new Set(o.bands.map((b) => b.c).concat(o.stencils.map((q) => q.c)))].map(swatch).join('')}</div>`}`;
     el.ref.hidden = !el.ref.innerHTML; el.dock.hidden = false; dock(); setMode('craft'); hud(); if (S().seen.hcarve > 1) coach('tools', S().seen.hcarve > 2 && 'cut');
   }
+  /* pictures for the tool selector: each chisel is drawn from its real cutting edge */
+  const pic = (d) => `<svg class="tool" viewBox="0 0 40 64" aria-hidden="true">${d}</svg>`;
+  function chiselIcon(k) {
+    const c = TR.CHISELS[k], s = 50, w = c.half * s, neck = Math.min(w, 4); let edge = '';
+    for (let i = 0; i <= 16; i++) { const q = i / 8 - 1; edge += `${i ? 'L' : 'M'}${(20 + q * w).toFixed(1)} ${(3 + c.f(q) * s).toFixed(1)}`; }
+    return pic(`<path d="${edge}L${20 + w} 20L${20 + neck} 27V35H${20 - neck}V27L${20 - w} 20Z" fill="#e6ebee" stroke="#1d2b29" stroke-width="1.6" stroke-linejoin="round"/><rect x="14" y="34" width="12" height="6" rx="1.5" fill="#e4b23c" stroke="#1d2b29" stroke-width="1.4"/><path d="M15 40H25C23 45 28 48 27 55C26 61 23 62 20 62S14 61 13 55C12 48 17 45 15 40Z" fill="#9b4d25" stroke="#1d2b29" stroke-width="1.4"/>`);
+  }
+  function sprayIcon(size, hex) {
+    const w = [4, 10, 18][size];
+    return pic(`<path d="M18.5 22L${20 - w} 4Q20 0 ${20 + w} 4L21.500 22Z" fill="${hex}" fill-opacity=".8" stroke="#1d2b29" stroke-width="1.2" stroke-dasharray="2 2"/><rect x="17" y="22" width="6" height="5" fill="#23232a"/><path d="M11 36Q11 28 20 27Q29 28 29 36Z" fill="#dfe3e6" stroke="#1d2b29" stroke-width="1.5"/><rect x="11" y="36" width="18" height="26" rx="2.5" fill="#dfe3e6" stroke="#1d2b29" stroke-width="1.5"/><rect x="11.8" y="42" width="16.400" height="14" fill="${hex}"/>`);
+  }
+  const removerIcon = pic('<rect x="15" y="6" width="10" height="9" rx="2" fill="#c93c22" stroke="#1d2b29" stroke-width="1.5"/><path d="M16 15H24V21Q32 24 32 32V58Q32 62 28 62H12Q8 62 8 58V32Q8 24 16 21Z" fill="#eef4f7" stroke="#1d2b29" stroke-width="1.5"/><rect x="8.8" y="34" width="22.400" height="21" fill="#9fd0e8"/><path d="M20 36.500C23 41 25.500 44 25.500 47A5.500 5.500 0 0114.500 47C14.500 44 17 41 20 36.500Z" fill="#fff"/><path d="M13 53L27 37" stroke="#c93c22" stroke-width="3" stroke-linecap="round"/>');
   function dock() {
     const id = C.stepId(), s = S(), o = C.job, last = C.si === C.steps.length - 1; let op = '';
-    if (id === 'carve') op = s.chisels.map((k) => `<button class="opt ${C.tool === k ? 'on' : ''}" data-a="tool" data-v="${k}" aria-pressed="${C.tool === k}">${TR.CHISELS[k].name}<small>${TR.CHISELS[k].note}</small></button>`).join('');
+    if (id === 'carve') op = s.chisels.map((k) => `<button class="opt pick ${C.tool === k ? 'on' : ''}" data-a="tool" data-v="${k}" aria-pressed="${C.tool === k}" title="${TR.CHISELS[k].name}: ${TR.CHISELS[k].note}" aria-label="${TR.CHISELS[k].name}, ${TR.CHISELS[k].note}">${chiselIcon(k)}</button>`).join('');
     const wanted = id === 'paint' ? (o.bands || []).map((b) => b.c) : (o.stencils || []).map((q) => q.c);
     const cols = (on) => [...new Set(wanted.filter((c) => s.paints.includes(c)).concat(s.paints))].map((c) => `<button class="col ${on === c ? 'on' : ''} ${wanted.includes(c) ? 'want' : ''}" style="background:${TR.PAINTS[c].hex}" data-a="color" data-v="${c}" title="${TR.PAINTS[c].name}" aria-label="${TR.PAINTS[c].name}${wanted.includes(c) ? ', in this order' : ''}" aria-pressed="${on === c}"></button>`).join('');
-    if (id === 'paint') op = ['Narrow', 'Medium', 'Wide'].map((n, i) => `<button class="opt ${C.size === i ? 'on' : ''}" data-a="size" data-v="${i}" aria-pressed="${C.size === i}">${n}</button>`).join('') + `<button class="opt ${C.thinner ? 'on' : ''}" data-a="thinner" aria-pressed="${C.thinner}" title="Paint remover">Remover</button>`;
+    if (id === 'paint') op = ['Narrow', 'Medium', 'Wide'].map((n, i) => `<button class="opt pick ${C.size === i ? 'on' : ''}" data-a="size" data-v="${i}" aria-pressed="${C.size === i}" title="${n} spray" aria-label="${n} spray">${sprayIcon(i, TR.PAINTS[C.color].hex)}</button>`).join('') + `<button class="opt pick ${C.thinner ? 'on' : ''}" data-a="thinner" aria-pressed="${C.thinner}" title="Paint remover" aria-label="Paint remover">${removerIcon}</button>`;
     if (id === 'stencil') op = s.stencils.map((k) => `<button class="opt ${C.stencil === k ? 'on' : ''}" data-a="stencil" data-v="${k}" title="${TR.STENCILS[k]}" aria-label="${TR.STENCILS[k]}" aria-pressed="${C.stencil === k}"><img src="${icon(k)}" alt=""></button>`).join('');
     const pal = id === 'paint' ? cols(C.thinner ? '' : C.color) : id === 'stencil' ? cols(C.stColor) : '';
     if (palFor !== o.id + id) { palFor = o.id + id; el.pal.innerHTML = ''; }
@@ -267,7 +279,7 @@
         A.play(good ? 'happy' : bad ? 'sad' : 'ok'); A.talk(o.look.voice, 5); if (t >= 85) Shop.confetti();
         card(`<div class="who"><h2>${o.name}</h2>${p.refused ? '<span class="tag bad">Refused</span>' : ''}</div><p>“${say}”</p>${head}
           ${p.refused ? `<p class="note">${cost ? `You can buy the ${TR.WOODS[o.wood].name.toLowerCase()} for ${cost} and sell the piece at auction, or give it back.` : 'You can still sell the piece at auction.'}</p>` : `<div class="bill">${p.rows.map(([a, b]) => `<div><span>${a}</span><span>${b > 0 ? '+' : ''}${b}</span></div>`).join('')}<div class="sum"><span>You earn</span><span>${p.total}</span></div></div>`}
-          ${p.refused ? '' : `<p class="note">Keeping it for auction costs ${cost ? cost + ' for the material and ' : ''}0.2 reputation.</p>`}${t < 90 && S().streak > 1 ? `<p class="note">This ends your perfect streak of ${S().streak}.</p>` : ''}`,
+          ${p.refused ? '' : cost ? `<p class="note">Keeping it for auction costs ${cost} for the material.</p>` : ''}${t < 90 && S().streak > 1 ? `<p class="note">This ends your perfect streak of ${S().streak}.</p>` : ''}`,
           `<div class="row">${p.refused ? '<button class="btn" data-a="give">Give it back</button>' : '<button class="btn go" data-a="hand" data-q="1">Hand it over</button>'}<button class="btn ${p.refused ? 'go' : ''}" data-a="keep" ${cost > S().money ? 'disabled' : ''}>Keep for auction</button></div>`);
       }
       setMode('show'); hud(); if (!studio) coach('score', rep.total >= 60 && 'keep');
@@ -276,12 +288,12 @@
   function payout(o, rep) {
     const t = rep.total, rows = [], cost = TR.WOODS[o.wood].cost || 0;
     if (t < 35) return { refused: true, rows, total: 0, rep: -0.25 };
-    const k = o.vip ? (t >= 80 ? 1 : 0.5) : t >= 60 ? 1 : t >= 45 ? 0.6 : 0.3, base = Math.round(o.price * k); rows.push([k < 1 ? 'Reduced price' : 'Agreed price', base]);
+    const k = o.vip ? (t >= 80 ? 1 : 0.5) : t >= 60 ? 1 : t >= 45 ? 0.6 : 0.3, price = TR.pay(o), base = Math.round(price * k); rows.push([k < 1 ? 'Reduced price' : 'Agreed price', base]);
     let tip = t >= 95 ? 0.3 : t >= 85 ? 0.15 : t >= 75 ? 0.05 : 0; if (t >= 60) tip += TR.tipBonus() / 100; const tp = Math.round(Math.max(0, base - cost) * tip); if (tp) rows.push(['Tip', tp]);
     const wk = Math.max(0, base - cost); if (rep.sp && t >= 60) rows.push([rep.sp === 'knot' ? 'Natural knot' : 'Gold repair', Math.max(3, Math.round(wk * (rep.sp === 'knot' ? 0.15 : 0.25)))]);
     const run = S().streak + 1; if (t >= 90 && run > 1) rows.push([`Perfect streak, ${run} in a row`, Math.max(1, Math.round(wk * TR.streakBonus(run)))]);
     if (t >= 97) rows.push(['Masterpiece bonus', Math.max(2, Math.round(wk * 0.25))]);
-    let rs = 0; if (o.rush && !rep.late && t >= 60) { rs = Math.round((o.price - cost) * 0.4); rows.push(['Rush bonus', rs]); }
+    let rs = 0; if (o.rush && !rep.late && t >= 60) { rs = Math.round((price - cost) * 0.4); rows.push(['Rush bonus', rs]); }
     const sum = rows.reduce((a, r) => a + r[1], 0), wc = Math.min(cost, sum); if (wc) rows.push([TR.WOODS[o.wood].name + ' blank', -wc]);
     return { rows, total: sum - wc, rep: t >= 90 ? 0.2 : t >= 75 ? 0.12 : t >= 60 ? 0.04 : t >= 45 ? -0.06 : -0.15 };
   }
@@ -295,13 +307,13 @@
   const FULL = 12;
   ACT.hand = () => {
     if (!result || !result.pay) return; const s = S(), r = result; result = null; order.served = true;
-    s.today.served++; s.today.earned += r.pay.total; s.today.best = Math.max(s.today.best, r.rep.total); s.made++; addRep(r.pay.rep); const was = s.streak; s.streak = r.rep.total >= 90 ? was + 1 : 0; s.bestStreak = Math.max(s.bestStreak, s.streak); if (s.streak > 1) { A.play('streak', s.streak); toast(s.streak % 5 === 0 ? `${s.streak} perfect pieces in a row. Incredible!` : `Perfect streak: ${s.streak} in a row!`); if (s.streak % 5 === 0) Shop.confetti(); } earn(r.pay.total); if (!r.pay.total) A.play('click');
+    s.today.served++; TR.session.served++; s.today.earned += r.pay.total; s.today.best = Math.max(s.today.best, r.rep.total); s.made++; addRep(r.pay.rep); const was = s.streak; s.streak = r.rep.total >= 90 ? was + 1 : 0; s.bestStreak = Math.max(s.bestStreak, s.streak); if (s.streak > 1) { A.play('streak', s.streak); toast(s.streak % 5 === 0 ? `${s.streak} perfect pieces in a row. Incredible!` : `Perfect streak: ${s.streak} in a row!`); if (s.streak % 5 === 0) Shop.confetti(); } earn(r.pay.total); if (!r.pay.total) A.play('click');
     Shop.unshow(); setMode('shop'); step(r.rep.total >= 60 ? 'happy' : 'sad');
   };
   ACT.keep = () => {
     if (!result) return; const s = S(), r = result; if (s.stock.length >= FULL) { toast('Your stock shelf is full'); return; }
     result = null; const cost = TR.WOODS[r.o.wood].cost; if (cost > s.money) { result = r; return; } s.money -= cost; s.today.earned -= cost; if (s.stock.length < FULL) s.stock.push(stockItem(r.piece, r.o, r.rep.total, r.rep.sp));
-    order.served = false; if (r.pay.refused) s.streak = 0; addRep(r.pay.refused ? r.pay.rep : -0.2); Shop.unshow(); setMode('shop'); step('sad');
+    order.served = false; if (r.pay.refused) { s.streak = 0; addRep(r.pay.rep); } Shop.unshow(); setMode('shop'); step('sad');
   };
   ACT.give = () => { if (!result || !result.pay.refused) return; const r = result; result = null; order.served = false; S().streak = 0; addRep(r.pay.rep); Shop.unshow(); setMode('shop'); step('sad'); };
   ACT.store = () => { if (!result) return; S().stock.push(result.item); S().made++; result = null; TR.save(); Shop.unshow(); evening(); };
@@ -310,9 +322,9 @@
   function evening() {
     const s = S(); C.end(); Hall.clearShow(); A.loop('crowd', 0); el.dock.hidden = el.ref.hidden = true; hint(''); Shop.clear(); Shop.dusk(s.lineNo >= TR.LINES); Shop.refreshDecor(); if (!s.lots) s.lots = TR.makeLots(); TR.save();
     order = null; mode = 'evening';
-    const more = s.lineNo < TR.LINES, top = Math.max(0, ...(s.line || []).map((o) => o.price));
+    const more = s.lineNo < TR.LINES;
     card(`<h2>${more ? `Line ${s.lineNo} is done` : `Day ${s.day} is done`}</h2><div class="bill"><div><span>Orders delivered</span><span>${(s.line || []).filter((o) => o.served).length} of ${s.line ? s.line.length : 0}</span></div><div><span>Best perfect streak</span><span>${s.bestStreak}</span></div><div class="sum"><span>Earned today</span><span>${s.today.earned}</span></div></div>
-      <p class="note">${more ? `Everyone in the next line pays more than ${top}, the best offer in this one. ` : ''}Prices start low again each new day.</p>
+      <p class="note">${more ? 'The next line has richer customers.' : 'A new day begins with a new line of customers.'}</p>
       <p class="note">In demand at auction: <b>${TR.trendText()}</b>.</p>
       <button class="btn teal" data-a="hall">Auction house<small>${s.stock.length} in stock, ${s.lots.filter((l) => !l.done).length} lots for sale</small></button>
       <div class="row"><button class="btn" data-a="studio">Make a piece<small>To sell at auction</small></button><button class="btn" data-a="supplies">Supplies<small>Tools and decor</small></button></div>`,
@@ -464,7 +476,7 @@
     ['Painting', 'Pick a colour from the side. Colours in the order come first and have a dot. Press the piece and slide left or right: the can sprays from below, right where your finger is.'],
     ['Finishing', 'Sand until smooth and no more, because sanding a smooth spot wears it away and spoils the shape. Match the paint to the coloured bar, stamp stencils above the arrow, then varnish or polish.'],
     ['Pay and reputation', 'Your score sets the pay, tips and reputation. Collectors want 80 or more. Rushed customers pay extra if you beat the timer.'],
-    ['Lines and days', 'Each day has four lines, and each line pays more than the last. Prices reset the next day. New shapes arrive until day 11.'],
+    ['Lines and days', 'Each day has four lines, and each line pays more than the last. Every order you deliver in one sitting also raises what the next customers pay. Reloading the game brings prices back to normal. New shapes arrive until day 11.'],
     ['Auction', 'Sell pieces you kept or made yourself. Set a minimum price if you like. You can also bid on materials, special paint and crates.'],
     ['Supplies', 'Buy tools, paints, stencils and decor at any time. Customers only ask for stencils and paints you own, so buying more brings new designs.'],
     ['Quick or perfect', 'A score of 60 earns the full price, so quick work is fine. 75 adds tips. 90 or more builds a streak, and 97 or more is a masterpiece that pays 25% extra for your work. Only rushed customers have a timer.'],
